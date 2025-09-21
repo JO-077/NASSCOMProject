@@ -30,7 +30,7 @@ def upload_document(request):
         # Restrict file types
         allowed_ext = [".jpg", ".jpeg", ".png", ".pdf"]
         if not any(uploaded_file.name.lower().endswith(ext) for ext in allowed_ext):
-            return render(request, "upload.html", {"error": "Unsupported file format!"})
+            return render(request, "index.html", {"error": "Unsupported file format!"})
 
         fs = FileSystemStorage()
         file_path = fs.save(uploaded_file.name, uploaded_file)
@@ -73,7 +73,7 @@ def upload_document(request):
             log_to_blockchain(log_entry)
 
             # Step 5: Render results
-            return render(request, "upload.html", {
+            return render(request, "index.html", {
                 "original_text": extracted_text,
                 "redacted_text": redacted_text,
                 "pii_entities": entities,
@@ -89,7 +89,7 @@ def upload_document(request):
             if os.path.exists(full_path):
                 os.remove(full_path)
 
-    return render(request, "upload.html")
+    return render(request, "index.html")
 
 
 def download_redacted(request):
