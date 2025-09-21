@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Document De-Identification</title>
+    <style>
+        /* Reset and font */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2c3e50;
+        }
+
+        /* Upload box */
+        .upload-box {
+            background: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-width: 600px;
+            margin: 0 auto 30px auto;
+        }
+
+        .upload-box label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .upload-box input[type="file"],
+        .upload-box select {
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        .upload-box button {
+            background: #007bff;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .upload-box button:hover {
+            background: #0056b3;
+        }
+
+        /* Results section */
+        .results {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: #fff;
+            flex: 1;
+            min-width: 280px;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .card.redacted {
+            background: #f1f7f9;
+        }
+
+        .card h3 {
+            margin-bottom: 12px;
+            color: #2c3e50;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 16px;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary { background:#007bff; color:#fff; }
+        .btn-primary:hover { background:#0056b3; }
+
+        .btn-success { background:#28a745; color:#fff; }
+        .btn-success:hover { background:#1e7e34; }
+
+        .btn-danger { background:#dc3545; color:#fff; }
+        .btn-danger:hover { background:#a71d2a; }
+
+        /* Lists and logs */
+        ul { padding-left: 20px; }
+        ul li { margin-bottom: 6px; }
+
+        pre {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        /* Highlighted sections */
+        .translated {
+            border: 1px solid #28a745;
+            background: #e9fce9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 25px;
+        }
+
+        .blockchain-log {
+            border: 1px dashed #555;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 25px;
+        }
+
+        /* Image preview */
+        .image-preview img {
+            max-width: 100%;
+            border-radius: 10px;
+            border: 2px solid #333;
+            margin-top: 10px;
+        }
+
+        /* Error message */
+        .error {
+            color: red;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        @media(max-width: 768px){
+            .results { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<h2>AI-Powered Document De-Identification</h2>
+
+<!-- Upload Form -->
+<div class="upload-box">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="document">Upload Document (Image/PDF):</label>
+        <input type="file" name="document" required>
+
+        <!-- Language Selection -->
+        <label for="language">Translate to:</label>
+        <select name="language">
+            <option value="none" {% if selected_lang == "none" %}selected{% endif %}>-- None --</option>
+            <option value="ta" {% if selected_lang == "ta" %}selected{% endif %}>Tamil</option>
+            <option value="hi" {% if selected_lang == "hi" %}selected{% endif %}>Hindi</option>
+            <option value="fr" {% if selected_lang == "fr" %}selected{% endif %}>French</option>
+            <option value="es" {% if selected_lang == "es" %}selected{% endif %}>Spanish</option>
+            <option value="de" {% if selected_lang == "de" %}selected{% endif %}>German</option>
+        </select>
+
+        <button type="submit">Upload & Process</button>
+    </form>
+</div>
+
+<!-- Error Handling -->
+{% if error %}
+    <p class="error">{{ error }}</p>
+{% endif %}
+
+<!-- Results Section -->
+{% if original_text %}
+<div class="results">
+
+    <!-- Original -->
+    <div class="card">
+        <h3>📄 Original Extracted Text</h3>
+        <p>{{ original_text }}</p>
+    </div>
+
+    <!-- Redacted -->
+    <div class="card redacted">
+        <h3>🛡️ Redacted Text</h3>
+        <p>{{ redacted_text }}</p>
+
+        <!-- Download buttons -->
+        <a href="{% url 'download_file' %}?text={{ redacted_text }}" class="btn btn-primary">
+            ⬇️ Download Word (.docx)
+        </a>
+        <a href="{% url 'download_pdf' %}?text={{ redacted_text }}" class="btn btn-success">
+            ⬇️ Download PDF (.pdf)
+        </a>
+    </div>
+</div>
+
+<!-- PII Entities -->
+<div style="margin-top: 25px;">
+    <h3>🔍 Detected PII Entities</h3>
+    <ul>
+        {% for entity, label in pii_entities %}
+            <li><strong>{{ label }}</strong>: {{ entity }}</li>
+        {% empty %}
+            <li>No PII detected.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Blockchain Logs -->
+<div class="blockchain-log">
+    <h3>⛓️ Blockchain Log</h3>
+    <pre>{{ log_entry }}</pre>
+</div>
+
+<!-- Translated Text -->
+{% if translated_text %}
+<div class="translated">
+    <h3>🌍 Translated Text ({{ selected_lang|upper }})</h3>
+    <p>{{ translated_text }}</p>
+</div>
+{% endif %}
+
+<!-- Redacted Image Preview -->
+{% if redacted_image %}
+<div class="image-preview">
+    <h3>🖼️ Redacted Image Preview</h3>
+    <img src="/media/{{ redacted_image }}">
+</div>
+{% endif %}
+
+<!-- Redacted PDF -->
+{% if redacted_pdf %}
+<div style="margin-top: 25px;">
+    <h3>📑 Redacted PDF Available</h3>
+    <a href="/media/{{ redacted_pdf }}" class="btn btn-danger">
+        ⬇️ Download Redacted PDF
+    </a>
+</div>
+{% endif %}
+
+{% endif %}
+
+</body>
+</html>

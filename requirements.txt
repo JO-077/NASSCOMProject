@@ -1,0 +1,28 @@
+# Django framework
+Django>=4.2
+
+# OCR and Computer Vision
+easyocr
+torch
+opencv-python
+Pillow
+
+# NLP and PII Detection
+spacy
+# Required spaCy model (download separately with: python -m spacy download en_core_web_sm)
+
+# File handling and export
+python-docx
+reportlab
+
+# Translation
+googletrans==4.0.0-rc1
+
+# PDF Handling (for PDF redaction + OCR)
+PyMuPDF
+
+# Utilities
+numpy
+
+#After installing, don’t forget to download the spaCy English model:
+#python -m spacy download en_core_web_sm
